@@ -69,10 +69,29 @@ placeholder="Password (minimum 6 characters)" minlength="6" required>
 <h2>Already have an account?</h2>
 
 <form id="loginForm">
-<input id="loginEmail" type="email" placeholder="Email address" required>
-<input id="loginPassword" type="password" placeholder="Password" required>
-<button type="submit">Login</button>
+  <input id="loginEmail" type="email" placeholder="Email address" required>
+
+  <input id="loginPassword" type="password" placeholder="Password" required>
+
+  <label>
+    <input type="checkbox" style="width:auto"
+    onchange="document.getElementById('loginPassword').type=this.checked?'text':'password'">
+    Show password
+  </label>
+
+  <button type="submit">Login</button>
 </form>
+
+<button type="button" id="forgotPasswordButton">
+  Forgot Password?
+</button>
+
+<div id="resetPasswordSection" hidden>
+  <h2>Set New Password</h2>
+  <input id="newPassword" type="password" placeholder="Enter new password">
+  <input id="confirmPassword" type="password" placeholder="Confirm new password">
+  <button type="button" id="saveNewPassword">Save New Password</button>
+</div>
 
 <button id="logoutButton" hidden>Logout</button>
 
@@ -148,6 +167,55 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
 
   message.textContent = error ? error.message : "You have logged out.";
   document.getElementById("logoutButton").hidden = true;
+});// PASSWORD RESET
+document.getElementById("forgotPasswordButton").addEventListener("click", async () => {
+  const email = document.getElementById("loginEmail").value.trim();
+
+  if (!email) {
+    message.textContent = "Please enter your email address first.";
+    return;
+  }
+
+  const { error } = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: "https://jchelstore.github.io/MarketPH/auth.html"
+  });
+
+  message.textContent = error ? error.message : "Password reset email sent!";
+});
+
+// SHOW RESET FORM
+db.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    document.getElementById("resetPasswordSection").hidden = false;
+    message.textContent = "Enter your new password.";
+  }
+});
+
+// SAVE NEW PASSWORD
+document.getElementById("saveNewPassword").addEventListener("click", async () => {
+  const password = document.getElementById("newPassword").value;
+  const confirm = document.getElementById("confirmPassword").value;
+
+  if (password.length < 6) {
+    message.textContent = "Password must be at least 6 characters.";
+    return;
+  }
+
+  if (password !== confirm) {
+    message.textContent = "Passwords do not match.";
+    return;
+  }
+
+  const { error } = await db.auth.updateUser({
+    password: password
+  });
+
+  if (error) {
+    message.textContent = error.message;
+  } else {
+    message.textContent = "Password successfully updated!";
+    document.getElementById("resetPasswordSection").hidden = true;
+  }
 });
 </script>
 
